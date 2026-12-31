@@ -1,11 +1,11 @@
-CC      ?= gcc
-CFLAGS  += -D_GNU_SOURCE -Wall -Werror
+CC       ?= gcc
+CFLAGS   += -D_GNU_SOURCE -Wall -Werror
 CPPFLAGS += -Iinclude
 
 BUILD := build
 LIB   := $(BUILD)/libutils.a
 
-SRCS := $(wildcard 0*/*.c 0*/*/*.c)
+SRCS := $(wildcard TD*/*/*.c TD*/*/*/*.c)
 BINS := $(addprefix $(BUILD)/,$(basename $(notdir $(SRCS))))
 
 vpath %.c $(sort $(dir $(SRCS)))
@@ -26,6 +26,6 @@ $(BUILD)/%: %.c include/utils.h $(LIB) | $(BUILD)
 
 clean:
 	rm -rf $(BUILD)
-	rm -f 05_named_pipes/*/versserveur 05_named_pipes/*/versclient
+	find . \( -name versserveur -o -name versclient \) -type p -delete
 
 .PHONY: all clean

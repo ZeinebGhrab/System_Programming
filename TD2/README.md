@@ -1,126 +1,88 @@
-# TD2 – Unix System Programming in C
+# TD2 – Pipe and dup
 
-Exercises on low-level I/O system calls, file types, file descriptors, directories and named pipes (FIFOs).
+Use of `fstat`, `open`, `close` and named pipes. Build with `make` at the repository root.
 
-## Project structure
+## 1. File type of standard input (`01_file_type`)
 
-```
-TD2/
-├── Makefile
-├── README.md
-├── include/
-│   └── utils.h                 # shared declarations (exit_if, struct nopad, ...)
-├── lib/
-│   └── utils.c                 # shared helper functions
-├── 01_echo/
-│   └── echo.c
-├── 02_read/
-│   └── read.c
-├── 03_binary_io/
-│   ├── write_number.c
-│   ├── read_number.c
-│   ├── write_struct.c
-│   └── read_struct.c
-├── 04_file_type/
-│   └── type.c
-├── 05_named_pipes/
-│   ├── client_server/          # one-way: client -> server
-│   │   ├── serveur.c
-│   │   └── client.c
-│   └── chat/                   # two-way, using fork()
-│       ├── serveur_chat.c
-│       └── client_chat.c
-├── 06_file_descriptors/
-│   ├── lecture.c
-│   ├── alias_open.c
-│   ├── alias_dup.c
-│   └── donnees.txt             # input file for the three programs
-└── 07_directory_listing/
-    └── myls.c
-```
-
-## Build
-
-Requirements: Linux, `gcc`, `make`.
+`type` calls `fstat` on `STDIN_FILENO` and tests `st_mode` with the `S_IS*` macros.
 
 ```bash
-make          # builds libutils.a and every program into build/
-make clean    # removes build/ and the FIFOs
+./build/type                  # character device (terminal)
+./build/type < /etc           # directory
+./build/type < ./build/type   # regular file
 ```
 
-## Run
+## 2. Named pipe chat (`02_named_pipe`)
 
-All commands start from the `TD2/` root. Some programs open files by relative path, so run them from the folder shown.
+`serveur` creates the FIFO `versserveur` with `mknod` and prints what it reads. `client` writes its standard input into it.
 
-### 1. echo
-Prints its arguments separated by spaces.
-```bash
-./build/echo Hello everyone
-```
+Use two terminals on the same machine. Start the server first, and remove an old FIFO before each run.
 
-### 2. read
-Copies standard input to standard output (stop with `Ctrl+D`).
-```bash
-./build/read
-./build/read < 06_file_descriptors/donnees.txt
-```
-
-### 3. Binary I/O
-The writers send raw bytes, the readers decode them through a pipe.
-```bash
-./build/write_number | od -x
-./build/write_number | ./build/read_number
-./build/write_struct | ./build/read_struct
-```
-`struct nopad` holds 10 bytes of data but takes 24 bytes on a typical 64-bit machine because of alignment padding.
-
-### 4. File type of standard input
-```bash
-./build/type                                   # terminal
-./build/type < 06_file_descriptors/donnees.txt # regular file
-echo hi | ./build/type                         # pipe
-```
-
-### 5. Named pipes
-
-Use two terminals, both in the same folder. Start the server first. The servers fail if the FIFOs already exist, so remove them before each run.
-
-**One-way client/server**
 ```bash
 # Terminal 1
-cd 05_named_pipes/client_server
+cd TD2/02_named_pipe
 rm -f versserveur
 ../../build/serveur
 
 # Terminal 2
-cd 05_named_pipes/client_server
+cd TD2/02_named_pipe
 ../../build/client
 ```
 
-**Two-way chat**
+**Notes on the questions**
+
+- *Server on another machine:* a FIFO's data stays inside one kernel. Even if both machines see the same file over a network file system, they do not share the pipe. Logging in with SSH to the server's machine puts both processes on the same kernel.
+- *Several clients:* their messages are mixed in the order they are written. Each write of at most `PIPE_BUF` bytes is atomic, so a 256-byte block is not split.
+- *Whole or binary files:* copy exactly the number of bytes returned by `read` until it returns 0, without treating the data as a string. A robust version also loops on partial writes.
+
 ```bash
 # Terminal 1
-cd 05_named_pipes/chat
+../../build/serveur > received.bin
+# Terminal 2
+../../build/client < ../../build/type
+# Check
+cmp received.bin ../../build/type
+```
+
+## 3. File descriptors and dup (`03_file_descriptors`)
+
+```bash
+cd TD2/03_file_descriptors
+../../build/lecture      # abcd
+../../build/alias_open   # abcdabcd : each open() has its own file offset
+../../build/alias_dup    # abcdefgh : dup() shares the file offset
+```
+
+## 4. Directory listing (`04_directory_listing`)
+
+`myls` prints the type (`-`, `d`, `l`, `p`, `s`, `c`, `b`) and name of each entry, using `opendir`, `readdir`, `closedir` and `lstat`.
+
+```bash
+./build/myls                  # current directory
+./build/myls . .. / /tmp
+```
+
+## 5. Going further (`05_going_further`)
+
+### Two-way chat
+
+`serveur_chat` and `client_chat` use two FIFOs and `fork()`. One FIFO per direction is needed: with a single shared one, a process could read back its own messages.
+
+```bash
+# Terminal 1
+cd TD2/05_going_further/two_way_chat
 rm -f versserveur versclient
-../../build/serveur_chat
+../../../build/serveur_chat
 
 # Terminal 2
-cd 05_named_pipes/chat
-../../build/client_chat
-```
-Press `Ctrl+D` in both terminals to end the chat. Each source file also keeps a commented alternative version without `fork()`, which alternates between sending and receiving.
-
-### 6. File descriptors
-```bash
-cd 06_file_descriptors
-../build/lecture      # abcd
-../build/alias_open   # abcdabcd : each open() has its own file offset
-../build/alias_dup    # abcdefgh : dup() shares the file offset
+cd TD2/05_going_further/two_way_chat
+../../../build/client_chat
 ```
 
-### 7. Directory listing
-A minimal `ls` that shows each entry's type (`-`, `d`, `l`, `p`, `s`, `c`, `b`).
-```bash
-./build/myls
-./build/myls 05_named_pipes 06_file_descriptors
-```
+Press `Ctrl+D` in both terminals to end the chat.
+
+### Not implemented yet
+
+- Chat with N clients
+- Client identifier byte to avoid receiving one's own messages
+- `myls` options `-l` and `-R` (with `getopt`), permissions, dates and owner names
