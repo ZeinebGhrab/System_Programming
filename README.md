@@ -8,7 +8,7 @@ Practical sessions (TD) on Unix system programming in C. TDs are grouped by topi
 |----|-------|--------|
 | [TD1](TD1/) | Read / Write | Added |
 | [TD2](TD2/) | Pipe and dup | Added |
-| TD3 | Process management | Not added yet |
+| [TD3](TD3/) | Buffering and fork (process management) | Added |
 | TD4 | Process composition | Not added yet |
 | TD5 | Signals and shared memory | Not added yet |
 | TD6 | Threads and concurrency | Not added yet |
@@ -21,7 +21,8 @@ Practical sessions (TD) on Unix system programming in C. TDs are grouped by topi
 ├── include/        # utils.h, shared by all TDs
 ├── lib/            # utils.c
 ├── TD1/
-└── TD2/
+├── TD2/
+└── TD3/
 ```
 
 ## Build
