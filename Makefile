@@ -24,6 +24,8 @@ $(LIB): $(BUILD)/utils.o
 $(BUILD)/%: %.c include/utils.h $(LIB) | $(BUILD)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $< $(LIB) -o $@
 
+$(BUILD)/pipeline $(BUILD)/pipeline_args: TD4/04_pipeline/pipeline_common.h
+
 clean:
 	rm -rf $(BUILD)
 	find . \( -name versserveur -o -name versclient \) -type p -delete
